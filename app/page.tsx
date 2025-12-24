@@ -54,12 +54,15 @@ export default function Home() {
       return;
     }
 
+    if (!apiKey) {
+      alert("Please enter your API key");
+      return;
+    }
+
     setIsGenerating(true);
     setAudioUrl(null);
 
     try {
-      // This is a placeholder - you'll need to implement the actual API call
-      // based on the selected model and credentials
       console.log("Generating speech with:", {
         text,
         model,
@@ -67,19 +70,34 @@ export default function Home() {
         apiSecret: apiSecret ? "***" : "not provided",
       });
 
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 2000));
+      const response = await fetch("/api/tts", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          text,
+          model,
+          apiKey,
+          apiSecret,
+        }),
+      });
 
-      // In a real implementation, you would:
-      // 1. Call your TTS API with the selected model
-      // 2. Pass the credentials (apiKey, apiSecret)
-      // 3. Get the audio file URL or blob
-      // 4. Set the audioUrl state
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "Failed to generate speech");
+      }
 
-      alert("TTS generation would happen here. Check console for details.");
-    } catch (error) {
+      const data = await response.json();
+      console.log("TTS generation successful:", {
+        contentType: data.contentType,
+        audioUrlLength: data.audioUrl?.length,
+      });
+      
+      setAudioUrl(data.audioUrl);
+    } catch (error: any) {
       console.error("Error generating speech:", error);
-      alert("Error generating speech. Please check your credentials and try again.");
+      alert(`Error generating speech: ${error.message}. Please check your credentials and try again.`);
     } finally {
       setIsGenerating(false);
     }
